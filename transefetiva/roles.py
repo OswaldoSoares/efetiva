@@ -3,6 +3,7 @@ from rolepermissions.roles import AbstractUserRole
 modulo_painel = "modulo_painel"
 modulo_clientes = "modulo_clientes"
 modulo_colaboradores = "modulo_colaboradores"
+modulo_despesas = "modulo_despesas"
 modulo_faturamento = "modulo_faturamento"
 modulo_minutas = "modulo_minutas"
 modulo_pagamentos = "modulo_pagamentos"
@@ -56,6 +57,7 @@ class Diretor(AbstractUserRole):
         modulo_painel: True,
         modulo_clientes: True,
         modulo_colaboradores: True,
+        modulo_despesas: True,
         modulo_faturamento: True,
         modulo_minutas: True,
         modulo_pagamentos: True,
@@ -110,6 +112,7 @@ class Secretaria(AbstractUserRole):
         modulo_painel: True,
         modulo_clientes: True,
         modulo_colaboradores: True,
+        modulo_despesas: True,
         modulo_minutas: True,
         modulo_pagamentos: True,
         modulo_veiculos: True,
