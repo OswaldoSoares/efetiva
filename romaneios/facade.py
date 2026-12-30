@@ -1,14 +1,13 @@
 import datetime
-import os
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 
-import requests
 from django.db.models import Max
 from django.http import JsonResponse
 from django.template.loader import render_to_string
 
 from clientes.models import Cliente
+from romaneios import telegram
 from romaneios.models import (
     NotasClientes,
     NotasOcorrencias,
@@ -161,6 +160,12 @@ def create_data_ocorrencia_selecionada(request, contexto):
     html_lista_ocorrencia(request, contexto, data)
     html_lista_notas_romaneio(request, contexto, data)
     html_quantidade_notas(request, contexto, data)
+    if contexto.get("erro_telegram"):
+        data["mensagem"] = (
+            "Ocorrência salva, mas o cliente NÃO foi avisado: "
+            + contexto["erro_telegram"]
+        )
+        data["tipo"] = "error"
     return JsonResponse(data)
 
 
@@ -370,7 +375,7 @@ def save_ocorrencia(ocorrencia, idcliente):
     Tipo de Ocorrência: {ocorrencia["tipo_ocorrencia"]}
     Ocorrência: {ocorrencia["ocorrencia"]}
     """
-    send_message(texto, idcliente)
+    return send_message(texto, idcliente)
 
 
 def altera_status_rota(id_rom, id_not):
@@ -1158,100 +1163,51 @@ def reabre_romaneio_cliente(idromaneio):
     obj.save(update_fields=["Fechado"])
 
 
-def last_chat_id_telegram(token):
-    try:
-        url = f"https://api.telegram.org/bot{token}/getUpdates"
-        response = requests.get(url)
-        if response.status_code == 200:
-            json_msg = response.json()
-            for json_result in reversed(json_msg["result"]):
-                message_keys = json_result["message"].keys()
-                if ("new_chat_member") in message_keys or (
-                    "group_chat_created" in message_keys
-                ):
-                    return json_result["message"]["chat"]["id"]
-            print("Nenhum grupo encontrado")
-        else:
-            print(
-                f"A resposta falhou, código de status {response.status_code}"
-            )
-    except Exception as e:
-        print("Erro no getUpdates:", e)
-
-
-# enviar mensagens utilizando o bot para um gruppo específico
 def send_message(message, idcliente):
-    token = "8517596166:AAHfm23NOpAYiNLihLENq1DqQ2V4bYDN5w8"
-    if idcliente == "11":
-        chat_id = "-666092318"  # Telegram Transefetiva - LogCatavento
-    elif idcliente == "5":
-        chat_id = "-5307964381"
-    elif idcliente == "7":
-        chat_id = "-994748069"  # Telegram Transefetiva - Kite
-    elif idcliente == "79":
-        chat_id = "-5434321506" # Telegram Transefetiva - Unifrio
-    else:
-        chat_id = "-785462150"  # Telegram TransEfetiva - Operacional
     try:
-        data = {"chat_id": chat_id, "text": message}
-        url = f"https://api.telegram.org/bot{token}/sendMessage"
-        requests.post(url, data)
-    except Exception as e:
-        print("Erro no sendMessage:", e)
+        telegram.enviar_mensagem(message, idcliente)
+    except telegram.TelegramErro as erro:
+        return str(erro)
+    return ""
+
+
+def send_upload(descricao_arquivo, idcliente):
+    arquivo = FileUpload.objects.filter(
+        DescricaoUpload=descricao_arquivo
+    ).first()
+    if arquivo is None:
+        return "Arquivo PDF não encontrado."
+    try:
+        telegram.enviar_arquivo(arquivo.uploadFile.path, idcliente)
+    except telegram.TelegramErro as erro:
+        return str(erro)
+    return ""
 
 
 def send_arquivo(romaneio, idcliente):
-    token = "8517596166:AAHfm23NOpAYiNLihLENq1DqQ2V4bYDN5w8"
-    if idcliente == "11":
-        chat_id = "-666092318"  # Telegram Transefetiva - LogCatavento
-    elif idcliente == "5":
-        chat_id = "-5307964381"
-    elif idcliente == "7":
-        chat_id = "-994748069"  # Telegram Transefetiva - Kite
-    elif idcliente == "79":
-        chat_id = "-5434321506" # Telegram Transefetiva - Unifrio
-    else:
-        chat_id = "-785462150"  # Telegram TransEfetiva - Operacional
-    rom_numero = str(romaneio).zfill(5)
-    descricao_arquivo = f"Romaneio_{str(rom_numero).zfill(5)}.pdf"
-    arquivo = FileUpload.objects.filter(DescricaoUpload=descricao_arquivo)
-    url = f"https://api.telegram.org/bot{token}/sendDocument?chat_id={chat_id}"
-    payload = {}
-    file = os.path.join(arquivo[0].uploadFile.path)
-    if arquivo:
-        files = [("document", open(file, "rb"))]
-    headers = []
-    requests.request("POST", url, headers=headers, data=payload, files=files)
+    return send_upload(f"Romaneio_{str(romaneio).zfill(5)}.pdf", idcliente)
 
 
 def send_arquivo_relatorio(sort_status, idcliente):
-    token = "8517596166:AAHfm23NOpAYiNLihLENq1DqQ2V4bYDN5w8"
-    if idcliente == "11":
-        chat_id = "-666092318"  # Telegram Transefetiva - LogCatavento
-    elif idcliente == "5":
-        chat_id = "-5307964381"
-    elif idcliente == "7":
-        chat_id = "-994748069"  # Telegram Transefetiva - Kite
-    elif idcliente == "79":
-        chat_id = "-5434321506" # Telegram Transefetiva - Unifrio
-    else:
-        chat_id = "-785462150"  # Telegram TransEfetiva - Operacional
-    descricao_arquivo = f"Notas {sort_status}.pdf"
-    arquivo = FileUpload.objects.filter(DescricaoUpload=descricao_arquivo)
-    url = f"https://api.telegram.org/bot{token}/sendDocument?chat_id={chat_id}"
-    payload = {}
-    file = os.path.join(arquivo[0].uploadFile.path)
-    if arquivo:
-        files = [("document", open(file, "rb"))]
-    headers = []
-    requests.request("POST", url, headers=headers, data=payload, files=files)
+    return send_upload(f"Notas {sort_status}.pdf", idcliente)
 
 
-def create_data_send_arquivo():
-    data = dict()
-    data["send_arquivo"] = "OK"
-    data = JsonResponse(data)
-    return data
+def create_data_send_arquivo(erro):
+    if erro:
+        return JsonResponse(
+            {
+                "send_arquivo": "ERRO",
+                "mensagem": f"NÃO ENVIADO: {erro}",
+                "tipo": "error",
+            }
+        )
+    return JsonResponse(
+        {
+            "send_arquivo": "OK",
+            "mensagem": "Enviado pelo Telegram.",
+            "tipo": "success",
+        }
+    )
 
 
 def create_contexto_pdf_romaneio(rom):

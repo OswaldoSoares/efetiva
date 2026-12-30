@@ -155,6 +155,7 @@ def ocorrencia_nota_cliente(request):
 
 def adiciona_ocorrencia(request):
     error, msg = facade.valida_ocorrencia(request)
+    erro_telegram = ""
     ocorrencia_form = facade.read_ocorrencia_post(request)
     idocorrencia = request.POST.get("idocorrencia")
     idcliente = request.POST.get("idcliente")
@@ -162,7 +163,9 @@ def adiciona_ocorrencia(request):
         if idocorrencia:
             facade.update_ocorrencia(ocorrencia_form, idocorrencia)
         else:
-            facade.save_ocorrencia(ocorrencia_form, idcliente)
+            erro_telegram = facade.save_ocorrencia(
+                ocorrencia_form, idcliente
+            )
         ocorrencia_form = dict()
     idnota = request.POST.get("id_nota_clientes")
     idromaneio = facade.create_contexto_romaneio_tem_nota(idnota)
@@ -177,7 +180,7 @@ def adiciona_ocorrencia(request):
         "idcliente": idcliente,
         "statusnota": notas[0]["statusnota"],
     }
-    contexto.update({"error": error})
+    contexto.update({"error": error, "erro_telegram": erro_telegram})
     contexto.update(msg)
     quantidade_notas = facade.create_contexto_quantidades_status(idcliente)
     contexto.update({"rotas": quantidade_notas[0]["rota"]})
@@ -532,16 +535,16 @@ def reabre_romaneio(request):
 def envia_telegram_romaneio(request):
     rom = request.GET.get("Romaneio")
     idcliente = request.GET.get("idCliente")
-    facade.send_arquivo(rom, idcliente)
-    data = facade.create_data_send_arquivo()
+    erro = facade.send_arquivo(rom, idcliente)
+    data = facade.create_data_send_arquivo(erro)
     return data
 
 
 def envia_telegram_relatorio(request):
     sort_nota = request.GET.get("status")
     idcliente = request.GET.get("idCliente")
-    facade.send_arquivo_relatorio(sort_nota, idcliente)
-    data = facade.create_data_send_arquivo()
+    erro = facade.send_arquivo_relatorio(sort_nota, idcliente)
+    data = facade.create_data_send_arquivo(erro)
     return data
 
 

@@ -1,4 +1,6 @@
 from clientes.models import Cliente
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from minutas.models import Minuta
 from pessoas.models import Pessoal
@@ -118,5 +120,39 @@ class RomaneioNotas(models.Model):
 
     def __str__(self):
         return str(self.idRomaneioNotas)
+
+    objects = models.Manager()
+
+
+class GrupoTelegram(models.Model):
+    idGrupoTelegram = models.AutoField(primary_key=True)
+    Nome = models.CharField("nome do grupo", max_length=60)
+    ChatId = models.CharField(
+        "código do grupo",
+        max_length=32,
+        validators=[RegexValidator(r"^-\d+$", "Use o formato -123456789.")],
+    )
+    idCliente = models.OneToOneField(
+        Cliente,
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        verbose_name="cliente",
+        help_text="Em branco: grupo padrão, usado por clientes sem grupo.",
+    )
+
+    class Meta:
+        db_table = "grupo_telegram"
+        ordering = ["Nome"]
+        verbose_name = "grupo do Telegram"
+        verbose_name_plural = "grupos do Telegram"
+
+    def __str__(self):
+        return self.Nome
+
+    def clean(self):
+        padrao = GrupoTelegram.objects.filter(idCliente__isnull=True)
+        if self.idCliente_id is None and padrao.exclude(pk=self.pk).exists():
+            raise ValidationError("Já existe um grupo padrão cadastrado.")
 
     objects = models.Manager()
