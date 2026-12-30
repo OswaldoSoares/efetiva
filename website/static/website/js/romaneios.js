@@ -259,6 +259,9 @@ $(document).on('submit', '.js-gera-ocorrencia', function(event) {
             $(".card-quantidade-notas").html(data.html_quantidade_notas)
             $(".card-quantidade-notas").show()
             $(".box-loader").hide();
+            if (data["mensagem"]) {
+                mostrarToast(data["mensagem"], data["tipo"])
+            }
         },
     });
 });
@@ -450,6 +453,11 @@ $(document).on('click', '.js-envia-telegram-romaneio', function() {
             $(".card-form-romaneios").show()
                 // CarregaMask()
             $(".box-loader").hide();
+            mostrarToast(data["mensagem"], data["tipo"])
+        },
+        error: function() {
+            $(".box-loader").hide();
+            mostrarToast("Falha ao enviar pelo Telegram.", "error")
         },
     });
 });
@@ -470,6 +478,11 @@ $(document).on('click', '.js-envia-telegram-relatorio', function() {
         },
         success: function(data) {
             $(".box-loader").hide();
+            mostrarToast(data["mensagem"], data["tipo"])
+        },
+        error: function() {
+            $(".box-loader").hide();
+            mostrarToast("Falha ao enviar pelo Telegram.", "error")
         },
     });
 });
