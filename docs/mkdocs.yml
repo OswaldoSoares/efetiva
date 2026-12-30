@@ -88,6 +88,25 @@ nav:
               - pagamentos/facade/create_contexto_meses_pagamento.md
           - Views:
               - pagamentos/views/index_pagamento.md
+      - Romaneios:
+          - romaneios/telegram.md
+          - Telegram:
+              - romaneios/telegram/chamar_telegram.md
+              - romaneios/telegram/obter_chat_id.md
+              - romaneios/telegram/enviar_mensagem.md
+              - romaneios/telegram/enviar_arquivo.md
+          - Facade:
+              - romaneios/facade/send_message.md
+              - romaneios/facade/send_upload.md
+              - romaneios/facade/send_arquivo.md
+              - romaneios/facade/send_arquivo_relatorio.md
+              - romaneios/facade/create_data_send_arquivo.md
+              - romaneios/facade/create_data_ocorrencia_selecionada.md
+              - romaneios/facade/save_ocorrencia.md
+          - Views:
+              - romaneios/views/adiciona_ocorrencia.md
+              - romaneios/views/envia_telegram_romaneio.md
+              - romaneios/views/envia_telegram_relatorio.md
   - Tabelas:
       - tabelas/eventos_contra_cheque.md
 
