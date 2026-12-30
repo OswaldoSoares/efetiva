@@ -94,3 +94,6 @@ STATIC_URL = "/static/"
 MEDIA_URL = "/media/"
 
 CORS_ALLOW_ALL_ORIGINS = True
+
+# Telegram: o token fica somente no .env, nunca no Git
+TELEGRAM_BOT_TOKEN = config("TELEGRAM_BOT_TOKEN", "")
